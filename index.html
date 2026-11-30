@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>יומן שבועי - פתקים נדבקים</title>
+  <meta name="theme-color" content="#2563eb" />
+  <title>היומן השבועי שלי</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><rect x='20' y='26' width='60' height='54' rx='10' fill='%23ffffff'/><rect x='20' y='26' width='60' height='16' rx='6' fill='%23f59e0b'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- מסך כניסה / הרשמה עם שם משתמש וסיסמה -->
+  <!-- מסך כניסה / הרשמה -->
   <div id="authModal" class="modal-backdrop">
     <div class="modal-card auth-card">
       <div class="modal-header">
@@ -47,57 +50,123 @@
     <!-- סרגל עליון -->
     <header class="topbar">
       <div class="topbar-right">
-        <h1>📅 יומן שבועי</h1>
-        
-        <!-- לשוניות מעבר בין השבוע הנוכחי לשבוע הבא -->
-        <div class="week-tabs">
-          <button type="button" id="tabCurrentWeek" class="week-tab active">📌 השבוע הנוכחי</button>
-          <button type="button" id="tabNextWeek" class="week-tab">🗓️ שבוע הבא</button>
+        <!-- לוגו האפליקציה -->
+        <div class="app-logo">
+          <svg width="32" height="32" viewBox="0 0 100 100" fill="none">
+            <rect width="100" height="100" rx="22" fill="#2563eb"/>
+            <rect x="18" y="24" width="64" height="58" rx="10" fill="#ffffff"/>
+            <rect x="18" y="24" width="64" height="18" rx="6" fill="#f59e0b"/>
+            <circle cx="36" cy="58" r="5" fill="#2563eb"/>
+            <circle cx="50" cy="58" r="5" fill="#10b981"/>
+            <circle cx="64" cy="58" r="5" fill="#f43f5e"/>
+            <rect x="30" y="70" width="40" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div>
+            <h1>היומן שלי</h1>
+            <span class="logo-sub">ניהול שבועי חכם</span>
+          </div>
         </div>
-
-        <!-- ניווט משני לשבועות נוספים וחזרה להיום -->
+        
+        <!-- ניווט 7 ימים רצים החל מהיום -->
         <div style="display:flex; align-items:center; gap:4px;">
-          <button type="button" id="prevWeekBtn" class="logout-btn" title="שבוע אחורה">◀</button>
+          <button type="button" id="prevWeekBtn" class="logout-btn" title="7 ימים אחורה">◀</button>
           <span id="weekRange" class="week-badge"></span>
-          <button type="button" id="nextWeekBtn" class="logout-btn" title="שבוע קדימה">▶</button>
-          <button type="button" id="todayWeekBtn" class="logout-btn" title="חזרה לשבוע הנוכחי">היום</button>
+          <button type="button" id="nextWeekBtn" class="logout-btn" title="7 ימים קדימה">▶</button>
+          <button type="button" id="todayWeekBtn" class="logout-btn" title="חזרה להיום">היום</button>
         </div>
 
         <div id="userBadge" class="user-badge hidden">
           <span>👤 <strong id="displayUsername"></strong></span>
           <span class="user-id-tag" id="displayUserId" title="ה-ID האישי שלך"></span>
+          <button type="button" id="settingsBtn" class="logout-btn" title="הגדרות יומן ואירועים חוזרים">⚙️ הגדרות</button>
           <button type="button" id="logoutBtn" class="logout-btn" title="התנתקות">התנתק</button>
         </div>
       </div>
 
       <div class="topbar-controls">
-        <input type="text" id="searchInput" class="control-input" placeholder="🔍 חיפוש משימה / מועד..." />
+        <input type="text" id="searchInput" class="control-input" placeholder="🔍 חיפוש..." />
         <select id="categoryFilter" class="control-select">
           <option value="all">כל הקטגוריות</option>
-          <option value="מבחן">🎯 מועדים ומבחנים</option>
-          <option value="בית">בית</option>
-          <option value="לימודים">לימודים</option>
-          <option value="עבודה">עבודה</option>
-          <option value="אישי">אישי</option>
         </select>
+        <button type="button" id="smartSuggestBtn" class="btn-secondary-sm hidden">✨ הצע שיבוץ חכם</button>
         <button type="button" id="openNewNoteBtn" class="btn-primary">+ הוסף פתק / מועד</button>
       </div>
     </header>
 
-    <!-- לוח שבועי יחיד - 7 עמודות -->
+    <!-- לוח 7 ימים רצים -->
     <main class="board" id="weeklyBoard"></main>
 
-    <!-- אזור תחתון: משימות שטרם שובצו -->
+    <!-- אזור תחתון: מחסן משימות -->
     <section class="backlog-section">
       <div class="backlog-header">
         <div class="backlog-title">
-          <span>📥 מחסן משימות (עוד לא החלטתי מתי לעשות)</span>
-          <span class="backlog-hint">גררי משימה מכאן אל אחד הימים בלוח, או לחצי לעריכה</span>
+          <span>📥 מחסן משימות (עוד לא שובצו)</span>
+          <span class="backlog-hint">משימות שלא הושלמו בשבוע שעבר עוברות לכאן אוטומטית</span>
         </div>
         <button type="button" id="addBacklogBtn" class="btn-secondary-sm">+ משימה למחסן</button>
       </div>
-      <div class="notes-dropzone backlog-dropzone" id="backlogZone" data-week-start="" data-day="-1" data-period="unscheduled"></div>
+      <div class="notes-dropzone backlog-dropzone" id="backlogZone" data-date-iso="" data-day="-1" data-period="unscheduled"></div>
     </section>
+  </div>
+
+  <!-- חלונית הגדרות ואירועים חוזרים -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ הגדרות יומן ואירועים חוזרים</h2>
+        <button type="button" id="closeSettingsBtn" class="icon-btn">✕</button>
+      </div>
+
+      <div class="form-group" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #cbd5e1;">
+        <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.9rem;">
+          <span>🌤️ הפעל משבצת "צהריים" ביומן</span>
+          <input type="checkbox" id="enableNoonToggle" style="width:18px; height:18px; accent-color:#2563eb;" />
+        </label>
+        <span style="font-size:0.75rem; color:#64748b;">כשכבוי, היום מחולק לבוקר (קטן) וערב (מורחב, מ-14:00).</span>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:12px 0;" />
+
+      <h3 style="font-size:0.95rem; margin-bottom:8px;">🔁 הוספת אירוע חוזר קבוע (כמו חוג / אודיסאה)</h3>
+      <form id="recurringForm">
+        <div class="form-group">
+          <label for="recTitle">שם האירוע הקבוע *</label>
+          <input type="text" id="recTitle" placeholder="לדוגמה: אודיסאה" required />
+        </div>
+
+        <div class="form-group">
+          <label>ימים בשבוע *</label>
+          <div class="days-checkboxes" id="recDaysGroup">
+            <label><input type="checkbox" value="0" /> א'</label>
+            <label><input type="checkbox" value="1" /> ב'</label>
+            <label><input type="checkbox" value="2" /> ג'</label>
+            <label><input type="checkbox" value="3" /> ד'</label>
+            <label><input type="checkbox" value="4" /> ה'</label>
+            <label><input type="checkbox" value="5" /> ו'</label>
+            <label><input type="checkbox" value="6" /> ש'</label>
+          </div>
+        </div>
+
+        <div class="form-row two-cols">
+          <div class="form-group">
+            <label for="recTime">שעות (לדוגמה: 15:00-19:30)</label>
+            <input type="text" id="recTime" placeholder="15:00-19:30" />
+          </div>
+          <div class="form-group">
+            <label for="recPeriod">חלק ביום</label>
+            <select id="recPeriod">
+              <option value="evening">🌙 ערב</option>
+              <option value="noon">🌤️ צהריים</option>
+              <option value="morning">☀️ בוקר</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary full-width">+ הוסף אירוע חוזר ליומן</button>
+      </form>
+
+      <div id="recurringList" style="margin-top:12px; display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
   </div>
 
   <!-- חלונית (Modal) ליצירה ועריכה של פתק או מועד -->
@@ -111,7 +180,6 @@
       <form id="noteForm">
         <input type="hidden" id="noteId" />
 
-        <!-- בחירת סוג: פתק משימה או מועד/מבחן -->
         <div class="form-group">
           <label>סוג הפריט</label>
           <div class="type-selector">
@@ -126,70 +194,53 @@
           </div>
         </div>
 
-        <!-- שדה כותרת יחיד (מוצג רק במבחן/מועד) -->
         <div class="form-group hidden" id="eventTitleGroup">
           <label for="eventTitleInput">כותרת המבחן / המועד *</label>
-          <input type="text" id="eventTitleInput" placeholder="לדוגמה: מבחן במתמטיקה / הגשת פרויקט" />
-        </div>
-
-        <!-- בחירת שבוע (מוצג למשימות רגילות) -->
-        <div class="form-group" id="weekSelectGroup">
-          <label for="noteWeek">באיזה שבוע לבצע?</label>
-          <select id="noteWeek"></select>
+          <input type="text" id="eventTitleInput" placeholder="לדוגמה: מבחן בשפה" />
         </div>
 
         <div class="form-row two-cols">
           <div class="form-group" id="dayGroup">
-            <label for="noteDay">יום בשבוע</label>
-            <select id="noteDay">
-              <option value="-1">📥 עוד לא הוחלט (מחסן משימות)</option>
-              <option value="0">יום ראשון</option>
-              <option value="1">יום שני</option>
-              <option value="2">יום שלישי</option>
-              <option value="3">יום רביעי</option>
-              <option value="4">יום חמישי</option>
-              <option value="5">יום שישי</option>
-              <option value="6">יום שבת</option>
-            </select>
+            <label for="noteDateSelect">תאריך / יום לביצוע</label>
+            <select id="noteDateSelect"></select>
           </div>
 
           <div class="form-group" id="periodGroup">
-            <label for="notePeriod">זמן ביום</label>
+            <label for="notePeriod">זמן ביום (ברירת מחדל: ערב)</label>
             <select id="notePeriod">
+              <option value="evening" selected>🌙 ערב</option>
+              <option value="noon">🌤️ צהריים</option>
               <option value="morning">☀️ בוקר</option>
-              <option value="evening">🌙 ערב</option>
             </select>
           </div>
         </div>
 
         <div class="form-row two-cols">
           <div class="form-group">
-            <label for="noteDueDate" id="dueDateLabel">תאריך יעד</label>
+            <label for="noteDueDate" id="dueDateLabel">תאריך יעד / הגשה</label>
             <input type="date" id="noteDueDate" />
           </div>
 
           <div class="form-group">
-            <label for="noteEstimate">שעה / זמן משוער</label>
-            <input type="text" id="noteEstimate" placeholder="לדוגמה: 09:00 / שעתיים" />
+            <label for="noteEstimate">שעה / זמן משוער (מ-14:00 עובר אוטומטית לערב)</label>
+            <input type="text" id="noteEstimate" placeholder="לדוגמה: 15:30 / שעתיים" />
           </div>
         </div>
 
-        <!-- שדות למשימה רגילה בלבד (מוסתרים במבחן) -->
+        <!-- בחירת קטגוריה בלחיצת כפתור + הוספת קטגוריה חדשה -->
         <div class="form-group" id="categoryGroup">
-          <label for="noteCategory">למה זה קשור? (קטגוריה)</label>
-          <input type="text" id="noteCategory" placeholder="לדוגמה: אודיסאה, בית, לימודים..." list="categorySuggestions" />
-          <datalist id="categorySuggestions">
-            <option value="שיעורי בית"></option>
-            <option value="משימת בית"></option>
-            <option value="לימודים"></option>
-            <option value="עבודה"></option>
-            <option value="סידורים"></option>
-          </datalist>
+          <label>קטגוריה (בחרי כפתור או הוסיפי חדש)</label>
+          <input type="hidden" id="noteCategory" />
+          <div class="category-chips" id="categoryChips"></div>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <input type="text" id="newCategoryInput" placeholder="שם קטגוריה חדשה..." style="padding:4px 8px; font-size:0.78rem;" />
+            <button type="button" id="addCategoryChipBtn" class="btn-secondary-sm" style="white-space:nowrap;">+ הוסף כפתור</button>
+          </div>
         </div>
 
         <div class="form-group" id="textGroup">
           <label for="noteText">תוכן המשימה *</label>
-          <textarea id="noteText" rows="3" placeholder="מה צריך לעשות?" required></textarea>
+          <textarea id="noteText" rows="2" placeholder="מה צריך לעשות?" required></textarea>
         </div>
 
         <div class="form-group" id="colorGroup">
