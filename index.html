@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <!-- ספריית קונפטי -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.min.js"></script>
 </head>
 <body>
   <!-- מסך כניסה / הרשמה -->
@@ -50,7 +52,6 @@
     <!-- סרגל עליון -->
     <header class="topbar">
       <div class="topbar-right">
-        <!-- לוגו האפליקציה -->
         <div class="app-logo">
           <svg width="32" height="32" viewBox="0 0 100 100" fill="none">
             <rect width="100" height="100" rx="22" fill="#2563eb"/>
@@ -67,7 +68,6 @@
           </div>
         </div>
         
-        <!-- ניווט 7 ימים רצים החל מהיום -->
         <div style="display:flex; align-items:center; gap:4px;">
           <button type="button" id="prevWeekBtn" class="logout-btn" title="7 ימים אחורה">◀</button>
           <span id="weekRange" class="week-badge"></span>
@@ -77,13 +77,17 @@
 
         <div id="userBadge" class="user-badge hidden">
           <span>👤 <strong id="displayUsername"></strong></span>
-          <span class="user-id-tag" id="displayUserId" title="ה-ID האישי שלך"></span>
           <button type="button" id="settingsBtn" class="logout-btn" title="הגדרות יומן ואירועים חוזרים">⚙️ הגדרות</button>
           <button type="button" id="logoutBtn" class="logout-btn" title="התנתקות">התנתק</button>
         </div>
       </div>
 
       <div class="topbar-controls">
+        <!-- קאונטר משימות שהושלמו השבוע -->
+        <div id="completedCounterBadge" class="completed-counter-badge" title="משימות שהושלמו בשבוע המוצג">
+          🎯 הושלמו: <span id="completedCountNumber">0</span>
+        </div>
+
         <input type="text" id="searchInput" class="control-input" placeholder="🔍 חיפוש..." />
         <select id="categoryFilter" class="control-select">
           <option value="all">כל הקטגוריות</option>
@@ -93,10 +97,8 @@
       </div>
     </header>
 
-    <!-- לוח 7 ימים רצים -->
     <main class="board" id="weeklyBoard"></main>
 
-    <!-- אזור תחתון: מחסן משימות -->
     <section class="backlog-section">
       <div class="backlog-header">
         <div class="backlog-title">
@@ -109,7 +111,7 @@
     </section>
   </div>
 
-  <!-- חלונית הגדרות ואירועים חוזרים -->
+  <!-- חלונית הגדרות -->
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -122,54 +124,15 @@
           <span>🌤️ הפעל משבצת "צהריים" ביומן</span>
           <input type="checkbox" id="enableNoonToggle" style="width:18px; height:18px; accent-color:#2563eb;" />
         </label>
-        <span style="font-size:0.75rem; color:#64748b;">כשכבוי, היום מחולק לבוקר (קטן) וערב (מורחב, מ-14:00).</span>
       </div>
 
       <hr style="border:none; border-top:1px solid #e2e8f0; margin:12px 0;" />
-
-      <h3 style="font-size:0.95rem; margin-bottom:8px;">🔁 הוספת אירוע חוזר קבוע (כמו חוג / אודיסאה)</h3>
-      <form id="recurringForm">
-        <div class="form-group">
-          <label for="recTitle">שם האירוע הקבוע *</label>
-          <input type="text" id="recTitle" placeholder="לדוגמה: אודיסאה" required />
-        </div>
-
-        <div class="form-group">
-          <label>ימים בשבוע *</label>
-          <div class="days-checkboxes" id="recDaysGroup">
-            <label><input type="checkbox" value="0" /> א'</label>
-            <label><input type="checkbox" value="1" /> ב'</label>
-            <label><input type="checkbox" value="2" /> ג'</label>
-            <label><input type="checkbox" value="3" /> ד'</label>
-            <label><input type="checkbox" value="4" /> ה'</label>
-            <label><input type="checkbox" value="5" /> ו'</label>
-            <label><input type="checkbox" value="6" /> ש'</label>
-          </div>
-        </div>
-
-        <div class="form-row two-cols">
-          <div class="form-group">
-            <label for="recTime">שעות (לדוגמה: 15:00-19:30)</label>
-            <input type="text" id="recTime" placeholder="15:00-19:30" />
-          </div>
-          <div class="form-group">
-            <label for="recPeriod">חלק ביום</label>
-            <select id="recPeriod">
-              <option value="evening">🌙 ערב</option>
-              <option value="noon">🌤️ צהריים</option>
-              <option value="morning">☀️ בוקר</option>
-            </select>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-primary full-width">+ הוסף אירוע חוזר ליומן</button>
-      </form>
-
-      <div id="recurringList" style="margin-top:12px; display:flex; flex-direction:column; gap:6px;"></div>
+      <h3 style="font-size:0.95rem; margin-bottom:8px;">🔁 רשימת משימות ואירועים קבועים פעילים</h3>
+      <div id="recurringList" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 
-  <!-- חלונית (Modal) ליצירה ועריכה של פתק או מועד -->
+  <!-- חלונית יצירה ועריכה של פתק / מועד -->
   <div id="noteModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -199,6 +162,27 @@
           <input type="text" id="eventTitleInput" placeholder="לדוגמה: מבחן בשפה" />
         </div>
 
+        <!-- כפתור סימון לאירוע/משימה חוזרת -->
+        <div class="form-group" id="isRecurringGroup" style="background:#eef2ff; padding:8px; border-radius:8px; border:1px solid #c7d2fe;">
+          <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-size:0.85rem; color:#3730a3; font-weight:600;">
+            <span>🔁 האם זו משימה / אירוע חוזר קבוע בשבוע?</span>
+            <input type="checkbox" id="isRecurringCheckbox" style="width:16px; height:16px; accent-color:#4f46e5;" />
+          </label>
+          
+          <div id="recurringDaysSelection" class="hidden" style="margin-top:8px;">
+            <label style="font-size:0.75rem; margin-bottom:4px; display:block;">באילו ימים בשבוע זה חוזר?</label>
+            <div class="days-checkboxes" id="modalRecDaysGroup">
+              <label><input type="checkbox" value="0" /> א'</label>
+              <label><input type="checkbox" value="1" /> ב'</label>
+              <label><input type="checkbox" value="2" /> ג'</label>
+              <label><input type="checkbox" value="3" /> ד'</label>
+              <label><input type="checkbox" value="4" /> ה'</label>
+              <label><input type="checkbox" value="5" /> ו'</label>
+              <label><input type="checkbox" value="6" /> ש'</label>
+            </div>
+          </div>
+        </div>
+
         <div class="form-row two-cols">
           <div class="form-group" id="dayGroup">
             <label for="noteDateSelect">תאריך / יום לביצוע</label>
@@ -206,7 +190,7 @@
           </div>
 
           <div class="form-group" id="periodGroup">
-            <label for="notePeriod">זמן ביום (ברירת מחדל: ערב)</label>
+            <label for="notePeriod">זמן ביום</label>
             <select id="notePeriod">
               <option value="evening" selected>🌙 ערב</option>
               <option value="noon">🌤️ צהריים</option>
@@ -222,14 +206,13 @@
           </div>
 
           <div class="form-group">
-            <label for="noteEstimate">שעה / זמן משוער (מ-14:00 עובר אוטומטית לערב)</label>
-            <input type="text" id="noteEstimate" placeholder="לדוגמה: 15:30 / שעתיים" />
+            <label for="noteEstimate">שעה / זמן משוער</label>
+            <input type="text" id="noteEstimate" placeholder="לדוגמה: 15:00-19:30" />
           </div>
         </div>
 
-        <!-- בחירת קטגוריה בלחיצת כפתור + הוספת קטגוריה חדשה -->
         <div class="form-group" id="categoryGroup">
-          <label>קטגוריה (בחרי כפתור או הוסיפי חדש)</label>
+          <label>קטגוריה</label>
           <input type="hidden" id="noteCategory" />
           <div class="category-chips" id="categoryChips"></div>
           <div style="display:flex; gap:6px; margin-top:4px;">
@@ -256,7 +239,8 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" id="deleteNoteBtn" class="btn-danger hidden">מחק</button>
+          <!-- כפתור מחיקה שתמיד מוצג בעריכה -->
+          <button type="button" id="deleteNoteBtn" class="btn-danger">מחק</button>
           <div class="modal-actions-left">
             <button type="button" id="cancelModalBtn" class="btn-secondary">ביטול</button>
             <button type="submit" class="btn-primary">שמור</button>

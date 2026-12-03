@@ -3,7 +3,17 @@
     {
       "id": "USR-3858",
       "username": "אדווה",
-      "password": "USR-3858"
+      "password": "USR-3858",
+      "settings": {
+        "enableNoon": false,
+        "categories": [
+          "בית ספר",
+          "אודיסאה",
+          "מבחן",
+          "משימת בית"
+        ],
+        "recurringEvents": []
+      }
     },
     {
       "id": "USR-3763",
@@ -20,8 +30,8 @@
       "category": "אודיסאה",
       "text": "משימה של טל",
       "color": "yellow",
-      "dueDate": "2026-11-29",
-      "estimate": "1000 שעות",
+      "dueDate": "2026-12-13",
+      "estimate": "10 שעות",
       "done": false,
       "weekStart": "",
       "type": "task",
@@ -359,8 +369,9 @@
       "text": "ללמוד לסרוג",
       "color": "yellow",
       "dueDate": "",
-      "estimate": "",
-      "done": false
+      "estimate": "4 שעות",
+      "done": false,
+      "scheduledDate": ""
     },
     {
       "id": "1795529628395",
@@ -387,8 +398,9 @@
       "text": "קורס עמית",
       "color": "blue",
       "dueDate": "",
-      "estimate": "",
-      "done": false
+      "estimate": "5 שעות",
+      "done": false,
+      "scheduledDate": ""
     },
     {
       "id": "1795529697194",
@@ -418,20 +430,6 @@
       "estimate": "3-4 שעות",
       "done": false,
       "scheduledDate": ""
-    },
-    {
-      "id": "1795529866768",
-      "userId": "USR-3858",
-      "type": "task",
-      "weekStart": "",
-      "day": -1,
-      "period": "unscheduled",
-      "category": "",
-      "text": "לקדם את האתר",
-      "color": "pink",
-      "dueDate": "",
-      "estimate": "1-2 שעות",
-      "done": false
     },
     {
       "id": "1795529952791",
@@ -473,8 +471,9 @@
       "text": "בדידה",
       "color": "purple",
       "dueDate": "",
-      "estimate": "",
-      "done": false
+      "estimate": "5 שעות",
+      "done": false,
+      "scheduledDate": ""
     },
     {
       "id": "1795539889846",
@@ -558,7 +557,8 @@
       "color": "pink",
       "dueDate": "2026-12-01",
       "estimate": "20:00",
-      "done": false
+      "done": false,
+      "scheduledDate": "2026-12-01"
     },
     {
       "id": "1795631357151",
@@ -603,20 +603,6 @@
       "done": false
     },
     {
-      "id": "1795707902256",
-      "userId": "USR-3858",
-      "type": "task",
-      "weekStart": "",
-      "day": -1,
-      "period": "unscheduled",
-      "category": "בית ספר",
-      "text": "פיזיקה",
-      "color": "purple",
-      "dueDate": "",
-      "estimate": "",
-      "done": false
-    },
-    {
       "id": "1795709501845",
       "userId": "USR-3858",
       "type": "task",
@@ -635,15 +621,15 @@
       "id": "1795717718468",
       "userId": "USR-3858",
       "type": "task",
-      "weekStart": "",
-      "day": -1,
-      "period": "unscheduled",
+      "weekStart": "2026-11-29",
+      "day": 0,
+      "period": "evening",
       "category": "",
       "text": "להכין עוגיות",
       "color": "yellow",
       "dueDate": "2026-12-01",
       "estimate": "",
-      "done": false,
+      "done": true,
       "scheduledDate": ""
     },
     {
@@ -652,14 +638,15 @@
       "type": "event",
       "weekStart": "2026-12-06",
       "day": 1,
-      "period": "evening",
+      "period": "morning",
       "category": "מבחן",
       "text": "תור לאורטודנט",
       "color": "yellow",
       "dueDate": "2026-12-07",
-      "estimate": "16:00",
+      "estimate": "12:00",
       "done": false,
-      "order": 10
+      "order": 10,
+      "scheduledDate": "2026-12-07"
     },
     {
       "id": "1795857907045",
@@ -771,20 +758,21 @@
       "text": "להשלים היסטוריה",
       "color": "yellow",
       "dueDate": "",
-      "estimate": "",
-      "done": false
+      "estimate": "3 שעות",
+      "done": false,
+      "scheduledDate": ""
     },
     {
       "id": "1795941557764",
       "userId": "USR-3858",
       "type": "event",
       "weekStart": "2026-12-06",
-      "day": 2,
+      "day": 0,
       "period": "morning",
       "category": "מבחן",
       "text": "יום בסנטר",
       "color": "yellow",
-      "dueDate": "2026-12-08",
+      "dueDate": "2026-12-06",
       "estimate": "כל היום",
       "done": false
     },
@@ -828,6 +816,54 @@
       "color": "blue",
       "dueDate": "2026-11-30",
       "estimate": "עשר דקות",
+      "done": false
+    },
+    {
+      "id": "179614266981656",
+      "userId": "USR-3858",
+      "type": "task",
+      "scheduledDate": "",
+      "weekStart": "2026-11-29",
+      "day": 5,
+      "period": "morning",
+      "category": "",
+      "text": "הרצאה + בוחן 7",
+      "color": "blue",
+      "dueDate": "",
+      "estimate": "",
+      "order": 1796142669819,
+      "done": false
+    },
+    {
+      "id": "179614286795052",
+      "userId": "USR-3858",
+      "type": "task",
+      "scheduledDate": "2026-12-03",
+      "weekStart": "2026-11-29",
+      "day": 4,
+      "period": "evening",
+      "category": "אודיסאה",
+      "text": "הרצאה + בוחן 7",
+      "color": "blue",
+      "dueDate": "",
+      "estimate": "1-2 שעות",
+      "order": 1796142867950,
+      "done": false
+    },
+    {
+      "id": "179629939818794",
+      "userId": "USR-3858",
+      "type": "event",
+      "scheduledDate": "2026-12-04",
+      "weekStart": "2026-11-29",
+      "day": 5,
+      "period": "morning",
+      "category": "מבחן",
+      "text": "ארוחת בוקר עם מעין",
+      "color": "yellow",
+      "dueDate": "",
+      "estimate": "",
+      "order": 1796299398188,
       "done": false
     }
   ]

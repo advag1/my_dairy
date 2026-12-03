@@ -6,12 +6,13 @@ let notes = [];
 let selectedColor = 'yellow';
 let draggedNoteId = null;
 let isRegisterMode = false;
-let dayOffset = 0; // 0 = 7 ימים החל מהיום הנוכחי
-let activeSelection = null; // { dateISO: 'YYYY-MM-DD', dayIndex: 0-6 }
+let dayOffset = -1; 
+let activeSelection = null;
 let isShowingSuggestions = false;
 let activeSuggestions = [];
+let previousCompletedCount = -1;
+let lastCelebratedDate = '';
 
-// אלמנטים של התחברות
 const authModal = document.getElementById('authModal');
 const authTitle = document.getElementById('authTitle');
 const authDesc = document.getElementById('authDesc');
@@ -24,10 +25,8 @@ const loginPasswordInput = document.getElementById('loginPassword');
 const loginError = document.getElementById('loginError');
 const userBadge = document.getElementById('userBadge');
 const displayUsername = document.getElementById('displayUsername');
-const displayUserId = document.getElementById('displayUserId');
 const logoutBtn = document.getElementById('logoutBtn');
 
-// אלמנטים ראשיים
 const boardEl = document.getElementById('weeklyBoard');
 const backlogZoneEl = document.getElementById('backlogZone');
 const searchInput = document.getElementById('searchInput');
@@ -35,19 +34,19 @@ const categoryFilter = document.getElementById('categoryFilter');
 const weekRangeEl = document.getElementById('weekRange');
 const smartSuggestBtn = document.getElementById('smartSuggestBtn');
 
-// הגדרות ואירועים חוזרים
 const settingsModal = document.getElementById('settingsModal');
 const enableNoonToggle = document.getElementById('enableNoonToggle');
-const recurringForm = document.getElementById('recurringForm');
 const recurringListEl = document.getElementById('recurringList');
 
-// מודאל פתק
 const modal = document.getElementById('noteModal');
 const modalTitle = document.getElementById('modalTitle');
 const noteForm = document.getElementById('noteForm');
 const noteIdInput = document.getElementById('noteId');
 const eventTitleGroup = document.getElementById('eventTitleGroup');
 const eventTitleInput = document.getElementById('eventTitleInput');
+const isRecurringGroup = document.getElementById('isRecurringGroup');
+const isRecurringCheckbox = document.getElementById('isRecurringCheckbox');
+const recurringDaysSelection = document.getElementById('recurringDaysSelection');
 const dayGroup = document.getElementById('dayGroup');
 const noteDateSelect = document.getElementById('noteDateSelect');
 const periodGroup = document.getElementById('periodGroup');
@@ -58,12 +57,12 @@ const colorGroup = document.getElementById('colorGroup');
 const dueDateLabel = document.getElementById('dueDateLabel');
 const noteCategoryInput = document.getElementById('noteCategory');
 const categoryChipsEl = document.getElementById('categoryChips');
+const newCategoryInput = document.getElementById('newCategoryInput');
 const noteTextInput = document.getElementById('noteText');
 const noteDueDateInput = document.getElementById('noteDueDate');
 const noteEstimateInput = document.getElementById('noteEstimate');
 const deleteNoteBtn = document.getElementById('deleteNoteBtn');
 
-// --- התחברות והרשמה ---
 toggleAuthModeBtn?.addEventListener('click', () => {
   isRegisterMode = !isRegisterMode;
   loginError?.classList.add('hidden');
@@ -117,26 +116,33 @@ loginForm?.addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
-    const data = await res.json();
-    if (!res.ok) {
-      loginError.textContent = data.error || 'שגיאה';
-      loginError.classList.remove('hidden');
-      return;
+    
+    if (res.ok) {
+      const data = await res.json();
+      currentUser = data;
+    } else {
+      throw new Error('Server error');
     }
-    currentUser = data;
-    localStorage.setItem(USER_SESSION_KEY, JSON.stringify(currentUser));
-    loginForm.reset();
-    onUserLoggedIn();
   } catch {
-    loginError.textContent = 'לא ניתן להתחבר לשרת.';
-    loginError.classList.remove('hidden');
+    currentUser = {
+      id: 'local_user_' + username,
+      username: username,
+      settings: {
+        enableNoon: false,
+        categories: ['בית ספר', 'אודיסאה', 'מבחן', 'משימת בית'],
+        recurringEvents: []
+      }
+    };
   }
+
+  localStorage.setItem(USER_SESSION_KEY, JSON.stringify(currentUser));
+  loginForm.reset();
+  onUserLoggedIn();
 });
 
 function onUserLoggedIn() {
   authModal?.classList.add('hidden');
-  displayUsername.textContent = currentUser.username;
-  displayUserId.textContent = currentUser.id;
+  if (displayUsername) displayUsername.textContent = currentUser.username;
   userBadge?.classList.remove('hidden');
   syncCategoryFilterOptions();
   fetchNotes();
@@ -153,27 +159,24 @@ logoutBtn?.addEventListener('click', () => {
   authModal?.classList.remove('hidden');
 });
 
-// --- שמירת הגדרות משתמש בשרת ---
 async function saveUserSettings(newSettings) {
   if (!currentUser) return;
+  currentUser.settings = { ...currentUser.settings, ...newSettings };
+  localStorage.setItem(USER_SESSION_KEY, JSON.stringify(currentUser));
+  syncCategoryFilterOptions();
+  renderBoard();
+
   try {
-    const res = await fetch(`/api/users/${currentUser.id}/settings`, {
+    await fetch(`/api/users/${currentUser.id}/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newSettings)
     });
-    if (res.ok) {
-      currentUser = await res.json();
-      localStorage.setItem(USER_SESSION_KEY, JSON.stringify(currentUser));
-      syncCategoryFilterOptions();
-      renderBoard();
-    }
   } catch (err) {
-    console.error('שגיאה בשמירת הגדרות:', err);
+    console.error('שגיאה בשמירת הגדרות לשרת:', err);
   }
 }
 
-// --- תקשורת פתקים מול השרת ---
 async function fetchNotes() {
   if (!currentUser) return;
   try {
@@ -181,27 +184,48 @@ async function fetchNotes() {
     if (res.ok) {
       notes = await res.json();
       renderBoard();
+    } else {
+      loadNotesFromLocalStorage();
     }
-  } catch (err) {
-    console.error('שגיאה בטעינת פתקים:', err);
+  } catch {
+    loadNotesFromLocalStorage();
   }
+}
+
+function loadNotesFromLocalStorage() {
+  const savedNotes = localStorage.getItem(`notes_${currentUser.id}`);
+  if (savedNotes) {
+    try {
+      notes = JSON.parse(savedNotes);
+    } catch {
+      notes = [];
+    }
+  } else {
+    notes = [];
+  }
+  renderBoard();
+}
+
+function saveNotesToLocalStorage() {
+  if (!currentUser) return;
+  localStorage.setItem(`notes_${currentUser.id}`, JSON.stringify(notes));
 }
 
 async function createNoteOnServer(noteData) {
   if (!currentUser) return;
+  const newNote = { ...noteData, id: 'note_' + Date.now() };
+  notes.push(newNote);
+  saveNotesToLocalStorage();
+  renderBoard();
+
   try {
-    const res = await fetch(`/api/users/${currentUser.id}/notes`, {
+    await fetch(`/api/users/${currentUser.id}/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(noteData)
     });
-    if (res.ok) {
-      const created = await res.json();
-      notes.push(created);
-      renderBoard();
-    }
   } catch (err) {
-    console.error('שגיאה ביצירת פתק:', err);
+    console.error('שגיאה ביצירת פתק בשרת:', err);
   }
 }
 
@@ -211,6 +235,7 @@ async function updateNoteOnServer(noteId, updates) {
   if (idx === -1) return;
 
   notes[idx] = { ...notes[idx], ...updates };
+  saveNotesToLocalStorage();
   renderBoard();
 
   try {
@@ -220,24 +245,24 @@ async function updateNoteOnServer(noteId, updates) {
       body: JSON.stringify(updates)
     });
   } catch (err) {
-    console.error('שגיאה בעדכון פתק:', err);
+    console.error('שגיאה בעדכון פתק בשרת:', err);
   }
 }
 
 async function deleteNoteOnServer(noteId) {
   if (!currentUser) return;
   notes = notes.filter((n) => n.id !== noteId);
+  saveNotesToLocalStorage();
   renderBoard();
 
   try {
     await fetch(`/api/users/${currentUser.id}/notes/${noteId}`, { method: 'DELETE' });
   } catch (err) {
-    console.error('שגיאה במחיקת פתק:', err);
+    console.error('שגיאה במחיקת פתק בשרת:', err);
   }
 }
 
-// --- חישוב 7 ימים רצים החל מהיום הנוכחי ---
-function getRolling7Days(offsetDays = 0) {
+function getRolling7Days(offsetDays = -1) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const start = new Date(today);
@@ -287,7 +312,6 @@ function getNoteActualDateISO(note) {
   return '';
 }
 
-// בדיקה אם השעה היא החל מ-14:00 כדי להעביר אוטומטית לערב
 function isTimeAfternoonOrEvening(estimateStr) {
   if (!estimateStr) return false;
   const match = String(estimateStr).match(/\b(\d{1,2}):(\d{2})\b/);
@@ -303,7 +327,105 @@ function parseTimeInMinutes(str) {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-// --- ניווט בין ימים ---
+// פונקציית הקאונטר והפעלת הקונפטי החגיגי
+function updateCompletedCounter() {
+  const counterEl = document.getElementById('completedCountNumber');
+  if (!counterEl) return;
+
+  const dates7 = getRolling7Days(dayOffset);
+  const visibleDatesSet = new Set(dates7.map(toISODateString));
+  const todayISO = toISODateString(new Date());
+
+  const weekTasks = notes.filter((note) => {
+    if (note.type === 'event') return false;
+    const actualDate = getNoteActualDateISO(note);
+    return actualDate && visibleDatesSet.has(actualDate);
+  });
+
+  const totalInWeek = weekTasks.length;
+  const completedInWeek = weekTasks.filter(note => note.done).length;
+
+  counterEl.textContent = completedInWeek;
+
+  const todayTasks = weekTasks.filter(note => getNoteActualDateISO(note) === todayISO);
+  const totalToday = todayTasks.length;
+  const completedToday = todayTasks.filter(note => note.done).length;
+
+  if (previousCompletedCount !== -1 && completedInWeek > previousCompletedCount) {
+    const milestones = [1, 5, 10, 20, 50, 100];
+    if (milestones.includes(completedInWeek)) {
+      triggerFullScreenConfetti();
+    }
+  }
+
+  // בדיקה אם סיימת את כל המשימות של היום
+  if (totalToday > 0 && completedToday === totalToday && lastCelebratedDate !== todayISO) {
+    lastCelebratedDate = todayISO;
+    triggerFullScreenConfetti();
+  }
+
+  // בדיקה אם סיימת את כל משימות השבוע
+  if (totalInWeek > 0 && completedInWeek === totalInWeek) {
+    triggerFullScreenConfetti();
+  }
+
+  previousCompletedCount = completedInWeek;
+}
+
+function triggerFullScreenConfetti() {
+  if (typeof confetti === 'function') {
+    var duration = 2.5 * 1000;
+    var animationEnd = Date.now() + duration;
+    var defaults = { startVelocity: 40, spread: 360, ticks: 60, zIndex: 9999 };
+
+    function randomInRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    var interval = setInterval(function() {
+      var timeLeft = animationEnd - Date.now();
+      if (timeLeft <= 0) {
+        return clearInterval(interval);
+      }
+      var particleCount = 50 * (timeLeft / duration);
+      // ירי של קונפטי משני צדי המסך התחתונים כלפי מעלה
+      confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.25), y: 0.95 } }));
+      confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.75, 0.9), y: 0.95 } }));
+    }, 250);
+  } else {
+    // אנימציית גיבוי משופרת שיוצאת משני צדי תחתית המסך ומתעופפת למעלה
+    const corners = ['10%', '90%'];
+    corners.forEach((startX) => {
+      for (let i = 0; i < 40; i++) {
+        const piece = document.createElement('div');
+        piece.style.position = 'fixed';
+        piece.style.left = startX;
+        piece.style.bottom = '0px';
+        piece.style.width = Math.random() * 9 + 6 + 'px';
+        piece.style.height = Math.random() * 9 + 6 + 'px';
+        piece.style.backgroundColor = ['#2563eb', '#16a34a', '#f59e0b', '#e11d48', '#8b5cf6', '#38bdf8'][Math.floor(Math.random() * 6)];
+        piece.style.borderRadius = '50%';
+        piece.style.zIndex = '99999';
+        piece.style.pointerEvents = 'none';
+        piece.style.transition = 'all 1.8s cubic-bezier(0.1, 0.8, 0.3, 1)';
+        document.body.appendChild(piece);
+
+        const angle = (startX === '10%') ? (Math.random() * 50 + 20) : (Math.random() * 50 + 110);
+        const distance = Math.random() * 400 + 300;
+        const targetX = Math.cos((angle * Math.PI) / 180) * distance;
+        const targetY = -1 * (Math.sin((angle * Math.PI) / 180) * distance + 200);
+
+        setTimeout(() => {
+          piece.style.transform = `translate(${targetX}px, ${targetY}px) rotate(${Math.random() * 720}deg) scale(${Math.random() * 0.5 + 0.8})`;
+          piece.style.opacity = '0';
+        }, 40);
+
+        setTimeout(() => piece.remove(), 1900);
+      }
+    });
+  }
+}
+
 document.getElementById('prevWeekBtn')?.addEventListener('click', () => {
   dayOffset -= 7;
   activeSelection = null;
@@ -317,7 +439,7 @@ document.getElementById('nextWeekBtn')?.addEventListener('click', () => {
 });
 
 document.getElementById('todayWeekBtn')?.addEventListener('click', () => {
-  dayOffset = 0;
+  dayOffset = -1;
   activeSelection = null;
   renderBoard();
 });
@@ -331,7 +453,6 @@ function toggleSelectDay(dateISO, dayIndex) {
   renderBoard();
 }
 
-// --- בניית מבנה הלוח ---
 function renderEmptyBoardStructure() {
   if (!boardEl || !backlogZoneEl) return;
 
@@ -389,7 +510,6 @@ function buildPeriodHTML(dateISO, dayIndex, period, label) {
   `;
 }
 
-// --- רינדור הלוח, אירועים חוזרים, מיון וסימון בוצע למטה ---
 function renderBoard() {
   renderEmptyBoardStructure();
   if (!boardEl || !backlogZoneEl) return;
@@ -399,7 +519,6 @@ function renderBoard() {
   const dates7 = getRolling7Days(dayOffset);
   const visibleDatesSet = new Set(dates7.map(toISODateString));
 
-  // 1. הצגת אירועים חוזרים קבועים (כמו אודיסאה) בכל יום תואם
   dates7.forEach((dateObj) => {
     const dateISO = toISODateString(dateObj);
     const dayIndex = dateObj.getDay();
@@ -428,7 +547,6 @@ function renderBoard() {
     });
   });
 
-  // 2. סינון ומיון משימות
   const query = (searchInput?.value || '').trim().toLowerCase();
   const selectedCat = categoryFilter?.value || 'all';
 
@@ -445,10 +563,6 @@ function renderBoard() {
     return matchesSearch && matchesCategory;
   });
 
-  // מיון:
-  // א. משימות שבוצעו (done) יורדות הכי למטה!
-  // ב. מועדים/מבחנים בראש
-  // ג. לפי שעה או סדר ידני (order)
   filteredNotes.sort((a, b) => {
     if (Boolean(a.done) !== Boolean(b.done)) {
       return a.done ? 1 : -1;
@@ -486,7 +600,6 @@ function renderBoard() {
     }
   });
 
-  // 3. הצעות חכמות על הלוח
   let bannerContainer = document.getElementById('suggestionsBannerContainer');
   if (!bannerContainer) {
     bannerContainer = document.createElement('div');
@@ -546,14 +659,13 @@ function renderBoard() {
   }
 
   setupDragAndDrop();
+  updateCompletedCounter();
 }
 
-// --- יצירת אלמנט פתק או מועד ---
 function createNoteElement(note) {
   const isEvent = note.type === 'event';
   const actualDateISO = getNoteActualDateISO(note);
 
-  // בדיקה האם המשימה שובצה לתאריך מאוחר מתאריך ההגשה שלה (איחור)
   const isOverdue = Boolean(
     !isEvent &&
     !note.done &&
@@ -565,33 +677,18 @@ function createNoteElement(note) {
   const card = document.createElement('article');
   if (isEvent) {
     card.className = `sticky-note event-card ${note.done ? 'done' : ''}`;
-  } else {
-    card.className = `sticky-note color-${note.color || 'yellow'} ${note.done ? 'done' : ''} ${isOverdue ? 'overdue-note' : ''}`;
-  }
-
-  card.draggable = true;
-  card.dataset.id = note.id;
-
-  const formattedDue = note.dueDate
-    ? note.dueDate.split('-').reverse().slice(0, 2).join('/')
-    : '';
-
-  // מועד / מבחן מוצג בשורה אחת ברורה ומובחנת
-  if (isEvent) {
     card.innerHTML = `
       <div class="event-inline-row">
-        <div class="event-inline-title" title="${escapeHTML(note.text)}">
-          <span class="event-tag-pill">🎯 מועד/מבחן</span>
-          <span>${escapeHTML(note.text)}</span>
-        </div>
+        <span class="event-inline-title" title="${escapeHTML(note.text)}">${escapeHTML(note.text)}</span>
         <div class="note-actions">
-          ${note.estimate ? `<span style="font-size:0.65rem; color:#9f1239; font-weight:700;">${escapeHTML(note.estimate)}</span>` : ''}
+          ${note.estimate ? `<span style="font-size:0.68rem; color:#9f1239; font-weight:700;">${escapeHTML(note.estimate)}</span>` : ''}
           <input type="checkbox" class="note-check" ${note.done ? 'checked' : ''} title="בוצע" />
           <button type="button" class="note-edit-btn" title="ערוך">✎</button>
         </div>
       </div>
     `;
   } else {
+    card.className = `sticky-note color-${note.color || 'yellow'} ${note.done ? 'done' : ''} ${isOverdue ? 'overdue-note' : ''}`;
     card.innerHTML = `
       <div class="note-top">
         <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
@@ -601,21 +698,24 @@ function createNoteElement(note) {
         <div class="note-actions">
           <button type="button" class="order-btn move-up-btn" title="הזז למעלה">▲</button>
           <button type="button" class="order-btn move-down-btn" title="הזז למטה">▼</button>
-          <input type="checkbox" class="note-check" ${note.done ? 'checked' : ''} title="סמן כבוצע (ירד למטה)" />
+          <input type="checkbox" class="note-check" ${note.done ? 'checked' : ''} title="סמן כבוצע" />
           <button type="button" class="note-edit-btn" title="ערוך">✎</button>
         </div>
       </div>
       <div class="note-body">${escapeHTML(note.text)}</div>
       ${
-        formattedDue || note.estimate
+        note.dueDate || note.estimate
           ? `<div class="note-footer">
-              ${formattedDue ? `<span>📅 הגשה: ${formattedDue}</span>` : '<span></span>'}
+              ${note.dueDate ? `<span>📅 הגשה: ${note.dueDate.split('-').reverse().slice(0, 2).join('/')}</span>` : '<span></span>'}
               ${note.estimate ? `<span>⏱️ ${escapeHTML(note.estimate)}</span>` : ''}
             </div>`
           : ''
       }
     `;
   }
+
+  card.draggable = true;
+  card.dataset.id = note.id;
 
   card.querySelector('.note-check')?.addEventListener('change', (e) => {
     e.stopPropagation();
@@ -652,7 +752,6 @@ function createNoteElement(note) {
   return card;
 }
 
-// --- שינוי סדר משימות בתוך אותה משבצת ---
 async function reorderNote(targetNote, direction) {
   const actualDate = getNoteActualDateISO(targetNote);
   const siblings = notes
@@ -674,7 +773,6 @@ async function reorderNote(targetNote, direction) {
   await updateNoteOnServer(otherNote.id, { order: orderA });
 }
 
-// --- Drag & Drop ---
 function setupDragAndDrop() {
   document.querySelectorAll('.notes-dropzone').forEach((zone) => {
     zone.addEventListener('dragover', (e) => {
@@ -710,7 +808,6 @@ function setupDragAndDrop() {
   });
 }
 
-// --- הצעות שיבוץ חכמות ---
 smartSuggestBtn?.addEventListener('click', async () => {
   if (!currentUser) return;
   if (isShowingSuggestions) {
@@ -765,7 +862,6 @@ async function acceptAllSuggestions() {
 window.acceptAllSuggestions = acceptAllSuggestions;
 window.stopSuggestions = stopSuggestions;
 
-// --- הגדרות ואירועים חוזרים ---
 document.getElementById('settingsBtn')?.addEventListener('click', () => {
   enableNoonToggle.checked = Boolean(currentUser?.settings?.enableNoon);
   renderRecurringList();
@@ -780,35 +876,15 @@ enableNoonToggle?.addEventListener('change', () => {
   saveUserSettings({ enableNoon: enableNoonToggle.checked });
 });
 
-recurringForm?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const title = document.getElementById('recTitle').value.trim();
-  const time = document.getElementById('recTime').value.trim();
-  const period = document.getElementById('recPeriod').value;
-  const checkedDays = Array.from(document.querySelectorAll('#recDaysGroup input:checked')).map((cb) =>
-    Number(cb.value)
-  );
-
-  if (!title || checkedDays.length === 0) {
-    alert('יש להזין שם אירוע ולבחור לפחות יום אחד.');
-    return;
-  }
-
-  const currentRec = currentUser?.settings?.recurringEvents || [];
-  const updatedRec = [
-    ...currentRec,
-    { id: Date.now().toString(), title, time, period, days: checkedDays }
-  ];
-
-  await saveUserSettings({ recurringEvents: updatedRec });
-  recurringForm.reset();
-  renderRecurringList();
-});
-
 function renderRecurringList() {
   if (!recurringListEl) return;
   const list = currentUser?.settings?.recurringEvents || [];
   recurringListEl.innerHTML = '';
+
+  if (list.length === 0) {
+    recurringListEl.innerHTML = '<div style="font-size:0.8rem; color:#64748b;">אין עדיין אירועים או משימות קבועות. ניתן לסמן כל פריט כחוזר בעת יצירתו!</div>';
+    return;
+  }
 
   list.forEach((rec) => {
     const daysNames = rec.days.map((d) => DAYS[d]).join(', ');
@@ -828,7 +904,6 @@ function renderRecurringList() {
   });
 }
 
-// --- כפתורי קטגוריות ---
 function syncCategoryFilterOptions() {
   if (!categoryFilter) return;
   const cats = currentUser?.settings?.categories || ['בית ספר', 'אודיסאה', 'מבחן', 'משימת בית'];
@@ -864,8 +939,7 @@ function renderCategoryChips(selectedCat) {
 }
 
 document.getElementById('addCategoryChipBtn')?.addEventListener('click', async () => {
-  const input = document.getElementById('newCategoryInput');
-  const val = input.value.trim();
+  const val = newCategoryInput?.value.trim() || '';
   if (!val) return;
 
   const cats = currentUser?.settings?.categories || [];
@@ -873,16 +947,14 @@ document.getElementById('addCategoryChipBtn')?.addEventListener('click', async (
     await saveUserSettings({ categories: [...cats, val] });
   }
   noteCategoryInput.value = val;
-  input.value = '';
+  newCategoryInput.value = '';
   renderCategoryChips(val);
 });
 
-// --- מילוי תפריט ימים במודאל ---
 function populateDateSelect(selectedDateISO) {
   if (!noteDateSelect) return;
   noteDateSelect.innerHTML = `<option value="-1">📥 עוד לא הוחלט (מחסן משימות)</option>`;
 
-  // מציג 21 ימים קדימה החל מהיום
   const days21 = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -910,10 +982,8 @@ function populateDateSelect(selectedDateISO) {
 function updateFormVisibility() {
   const checkedRadio = document.querySelector('input[name="noteType"]:checked');
   const isEvent = checkedRadio?.value === 'event';
-  const isUnscheduled = noteDateSelect?.value === '-1';
   const enableNoon = Boolean(currentUser?.settings?.enableNoon);
 
-  // הסתרת אפשרות צהריים אם כבויה בהגדרות
   const noonOpt = notePeriodInput?.querySelector('option[value="noon"]');
   if (noonOpt) noonOpt.hidden = !enableNoon;
 
@@ -927,8 +997,8 @@ function updateFormVisibility() {
     colorGroup?.classList.add('hidden');
 
     periodGroup.style.visibility = 'visible';
-    dueDateLabel.textContent = 'תאריך המבחן / המועד *';
-    noteDueDateInput.required = true;
+    dueDateLabel.textContent = 'תאריך התחלה / תוקף';
+    noteDueDateInput.required = false;
   } else {
     eventTitleGroup?.classList.add('hidden');
     eventTitleInput.required = false;
@@ -938,7 +1008,7 @@ function updateFormVisibility() {
     noteTextInput.required = true;
     colorGroup?.classList.remove('hidden');
 
-    periodGroup.style.visibility = isUnscheduled ? 'hidden' : 'visible';
+    periodGroup.style.visibility = 'visible';
     dueDateLabel.textContent = 'תאריך יעד / הגשה';
     noteDueDateInput.required = false;
   }
@@ -948,6 +1018,14 @@ document.querySelectorAll('input[name="noteType"]').forEach((r) =>
   r.addEventListener('change', updateFormVisibility)
 );
 noteDateSelect?.addEventListener('change', updateFormVisibility);
+
+isRecurringCheckbox?.addEventListener('change', () => {
+  if (isRecurringCheckbox.checked) {
+    recurringDaysSelection.classList.remove('hidden');
+  } else {
+    recurringDaysSelection.classList.add('hidden');
+  }
+});
 
 function openNewNoteModal(dateISO = null, dayIndex = null, period = 'evening') {
   const targetDateISO =
@@ -959,15 +1037,17 @@ function openNewNoteModal(dateISO = null, dayIndex = null, period = 'evening') {
   noteForm.reset();
   noteIdInput.value = '';
   populateDateSelect(targetDateISO === '' ? '-1' : targetDateISO);
-  // ברירת מחדל: ערב!
   notePeriodInput.value = period === 'unscheduled' ? 'evening' : (period || 'evening');
   document.querySelector('input[name="noteType"][value="task"]').checked = true;
+  if (isRecurringCheckbox) isRecurringCheckbox.checked = false;
+  recurringDaysSelection?.classList.add('hidden');
 
   const defaultCat = currentUser?.settings?.categories?.[0] || 'בית ספר';
   noteCategoryInput.value = defaultCat;
   renderCategoryChips(defaultCat);
   selectColor('yellow');
   updateFormVisibility();
+  
   deleteNoteBtn.classList.add('hidden');
   modal.classList.remove('hidden');
   noteTextInput.focus();
@@ -982,8 +1062,11 @@ function openEditNoteModal(note) {
 
   const actualDate = Number(note.day) === -1 ? '-1' : getNoteActualDateISO(note);
   populateDateSelect(actualDate);
+
   notePeriodInput.value = note.period === 'unscheduled' ? 'evening' : (note.period || 'evening');
   document.querySelector(`input[name="noteType"][value="${isEvent ? 'event' : 'task'}"]`).checked = true;
+  if (isRecurringCheckbox) isRecurringCheckbox.checked = false;
+  recurringDaysSelection?.classList.add('hidden');
 
   if (isEvent) {
     eventTitleInput.value = note.text || '';
@@ -997,6 +1080,7 @@ function openEditNoteModal(note) {
   noteEstimateInput.value = note.estimate || '';
   selectColor(note.color || 'yellow');
   updateFormVisibility();
+
   deleteNoteBtn.classList.remove('hidden');
   modal.classList.remove('hidden');
 }
@@ -1035,6 +1119,35 @@ noteForm?.addEventListener('submit', async (e) => {
   const isEvent = document.querySelector('input[name="noteType"]:checked')?.value === 'event';
   const dueDateVal = noteDueDateInput.value || '';
   const estimateVal = noteEstimateInput.value.trim();
+  const isRecurring = isRecurringCheckbox?.checked;
+
+  if (isRecurring) {
+    const checkedDays = Array.from(document.querySelectorAll('#modalRecDaysGroup input:checked')).map((cb) =>
+      Number(cb.value)
+    );
+    const title = isEvent ? eventTitleInput.value.trim() : noteTextInput.value.trim();
+
+    if (!title || checkedDays.length === 0) {
+      alert('יש להזין את תוכן המשימה/אירוע ולבחור לפחות יום אחד בשבוע שבו הוא חוזר.');
+      return;
+    }
+
+    const currentRec = currentUser?.settings?.recurringEvents || [];
+    const updatedRec = [
+      ...currentRec,
+      {
+        id: Date.now().toString(),
+        title,
+        time: estimateVal,
+        period: notePeriodInput.value,
+        days: checkedDays
+      }
+    ];
+
+    await saveUserSettings({ recurringEvents: updatedRec });
+    closeModal();
+    return;
+  }
 
   let chosenDateISO = noteDateSelect.value;
   if (isEvent && dueDateVal) {
@@ -1045,7 +1158,6 @@ noteForm?.addEventListener('submit', async (e) => {
   const finalDay = isUnscheduled ? -1 : getDayIndexFromISO(chosenDateISO);
   const finalWeekStart = isUnscheduled ? '' : getSundayISOFromDateISO(chosenDateISO);
 
-  // אם השעה היא החל מ-14:00 -> מעביר אוטומטית לערב!
   let finalPeriod = isUnscheduled ? 'unscheduled' : notePeriodInput.value;
   if (!isUnscheduled && isTimeAfternoonOrEvening(estimateVal)) {
     finalPeriod = 'evening';

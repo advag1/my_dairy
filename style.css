@@ -93,16 +93,6 @@ html, body {
   color: #1e3a8a;
 }
 
-.user-id-tag {
-  background: #dbeafe;
-  padding: 2px 5px;
-  border-radius: 4px;
-  font-family: monospace;
-  font-weight: 700;
-  font-size: 0.74rem;
-  direction: ltr;
-}
-
 .logout-btn {
   background: #ffffff;
   border: 1px solid #93c5fd;
@@ -242,7 +232,7 @@ html, body {
   color: var(--text-muted);
 }
 
-/* פרופורציות זמנים: בוקר קטן יותר (כי יש בית ספר), ערב גדול יותר */
+/* פרופורציות זמנים: בוקר קטן, ערב מורחב */
 .period-section {
   display: flex;
   flex-direction: column;
@@ -400,7 +390,7 @@ html, body {
   text-decoration: line-through;
 }
 
-/* התראת איחור - משימה ששובצה אחרי תאריך ההגשה */
+/* התראת איחור */
 .sticky-note.overdue-note {
   background-color: #fee2e2 !important;
   border: 2px solid #dc2626 !important;
@@ -423,40 +413,33 @@ html, body {
 .color-purple { background-color: #e9d5ff; }
 .color-orange { background-color: #fed7aa; }
 
-/* מועד חשוב / מבחן - עיצוב ייחודי בשורה אחת ברורה */
+/* מועד חשוב / מבחן */
 .sticky-note.event-card {
   background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
   border: 1.5px solid #f43f5e;
   border-right: 5px solid #e11d48;
-  padding: 5px 8px;
+  padding: 7px 10px;
 }
 
 .event-inline-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
 }
 
 .event-inline-title {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #881337;
+  flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.event-tag-pill {
-  background: #e11d48;
-  color: #fff;
-  font-size: 0.64rem;
-  padding: 1px 5px;
-  border-radius: 4px;
-  margin-left: 4px;
-}
-
-/* אירוע חוזר (כמו אודיסאה) */
+/* אירוע חוזר */
 .sticky-note.recurring-card {
   background: #eef2ff;
   border: 1.5px solid #6366f1;
@@ -464,7 +447,7 @@ html, body {
   cursor: default;
 }
 
-/* פתקי הצעות על הלוח */
+/* פתקי הצעות */
 .sticky-note.suggested-card {
   background: #f0fdf4 !important;
   border: 2px dashed #22c55e !important;
@@ -545,7 +528,7 @@ html, body {
   color: #334155;
 }
 
-/* כפתורי קטגוריות במודאל */
+/* קטגוריות וצ'יפס */
 .category-chips {
   display: flex;
   flex-wrap: wrap;
@@ -555,7 +538,7 @@ html, body {
 .cat-chip {
   padding: 4px 10px;
   border-radius: 16px;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
   background: #f8fafc;
   font-size: 0.78rem;
   font-weight: 500;
@@ -572,7 +555,7 @@ html, body {
 
 .days-checkboxes {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -580,13 +563,15 @@ html, body {
   display: flex;
   align-items: center;
   gap: 3px;
-  background: #f1f5f9;
+  background: #ffffff;
   padding: 4px 8px;
   border-radius: 6px;
+  border: 1px solid #cbd5e1;
   cursor: pointer;
+  font-size: 0.8rem;
 }
 
-/* Modals */
+/* מודאלים */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -771,4 +756,28 @@ textarea {
     min-width: 100%;
     max-width: 100%;
   }
+}
+
+/* קאונטר משימות שהושלמו בשבוע */
+.completed-counter-badge {
+  background: #dcfce7;
+  color: #166534;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #bbf7d0;
+  flex-shrink: 0;
+}
+
+#completedCountNumber {
+  background: #16a34a;
+  color: white;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 0.78rem;
 }
